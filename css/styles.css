@@ -244,6 +244,22 @@ main { flex: 1; padding: 24px 0 56px; }
 .quick-links { display: grid; gap: 10px; grid-template-columns: 1fr; margin: 18px 0 30px; }
 @media (min-width: 600px) { .quick-links { grid-template-columns: repeat(3, 1fr); } }
 
+/* Chapters on the home page */
+.chapter-block { margin: 0 0 44px; }
+.chapter-head { margin-bottom: 16px; }
+.chapter-head .eyebrow { color: var(--accent); font-weight: 700; font-size: .85rem; letter-spacing: .05em; text-transform: uppercase; margin: 0 0 2px; }
+.chapter-head h2 { margin: 0 0 6px; }
+.chapter-head .chapter-short { color: var(--muted); margin: 0 0 12px; max-width: 70ch; }
+.chapter-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.chapter-progress .progress { flex: 1; }
+.chapter-progress strong { color: var(--accent); min-width: 3.2em; text-align: right; }
+.chapter-info { font-size: .92rem; margin: 0 0 12px; }
+.chapter-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-choice { display: grid; gap: 16px; grid-template-columns: 1fr; list-style: none; padding: 0; margin: 18px 0 0; }
+@media (min-width: 640px) { .exam-choice { grid-template-columns: repeat(2, 1fr); } }
+.exam-choice .card { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.exam-choice .card .btn { margin-top: auto; align-self: flex-start; }
+
 .lesson-grid { display: grid; gap: 16px; grid-template-columns: 1fr; list-style: none; padding: 0; margin: 0; }
 @media (min-width: 640px) { .lesson-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1000px) { .lesson-grid { grid-template-columns: repeat(3, 1fr); } }
