@@ -32,6 +32,65 @@
 
   App.lessonUrl = function (id, tab) { return "lesson.html?id=" + id + (tab ? "#" + tab : ""); };
 
+  /* ---------------- Chapters ---------------- */
+  // Every lesson gets a chapter (default 1) and a number inside its chapter (num).
+  if (!Array.isArray(COURSE.chapters) || !COURSE.chapters.length) COURSE.chapters = [{ id: 1, title: COURSE.name, short: "" }];
+  (function () {
+    var counter = {};
+    COURSE.lessons.forEach(function (l) {
+      l.chapter = Number(l.chapter) || 1;
+      counter[l.chapter] = (counter[l.chapter] || 0) + 1;
+      l.num = counter[l.chapter];
+    });
+  })();
+
+  App.chapter = function (id) {
+    id = Number(id);
+    for (var i = 0; i < COURSE.chapters.length; i++) if (COURSE.chapters[i].id === id) return COURSE.chapters[i];
+    return null;
+  };
+  App.chapterLessons = function (id) {
+    id = Number(id);
+    return COURSE.lessons.filter(function (l) { return l.chapter === id; });
+  };
+  /* "1.3" = Chapter 1, Lesson 3 */
+  App.lessonCode = function (l) { return l.chapter + "." + l.num; };
+  App.lessonLabel = function (l) { return "Lesson " + App.lessonCode(l); };
+  App.examUrl = function (chapterId) { return "exam.html?chapter=" + chapterId; };
+  App.examTotal = function (chapterId) {
+    var plan = (window.EXAM_PLANS || {})[chapterId] || {};
+    return Object.keys(plan).reduce(function (a, k) { return a + plan[k]; }, 0);
+  };
+
+  /* Filter menus (glossary, flashcards): "all", "ch1", "ch2", or a lesson id. */
+  App.filterOptionsHtml = function () {
+    var html = '<option value="all">All chapters</option>';
+    COURSE.chapters.forEach(function (c) {
+      html += '<optgroup label="Chapter ' + c.id + ": " + App.esc(c.title) + '">' +
+        '<option value="ch' + c.id + '">All of Chapter ' + c.id + "</option>" +
+        App.chapterLessons(c.id).map(function (l) {
+          return '<option value="' + l.id + '">' + App.lessonLabel(l) + ": " + App.esc(l.title) + "</option>";
+        }).join("") + "</optgroup>";
+    });
+    return html;
+  };
+  App.lessonsForFilter = function (v) {
+    v = String(v || "all");
+    if (v === "all") return COURSE.lessons.slice();
+    var m = /^ch(\d+)$/.exec(v);
+    if (m) return App.chapterLessons(m[1]);
+    var l = App.lesson(v);
+    return l ? [l] : [];
+  };
+  /* Read ?lesson=3 or ?chapter=2 from the address bar and return a filter value, or null. */
+  App.filterFromUrl = function () {
+    var l = App.param("lesson");
+    if (l && App.lesson(l)) return String(Number(l));
+    var c = App.param("chapter");
+    if (c && App.chapter(c)) return "ch" + Number(c);
+    return null;
+  };
+
   /* Arabic-friendly search normalisation: remove diacritics and unify letter forms. */
   App.normalize = function (s) {
     return String(s || "")
@@ -62,24 +121,26 @@
     function navLink(href, label, key) {
       return '<li><a href="' + href + '"' + (page === key ? ' aria-current="page"' : "") + ">" + label + "</a></li>";
     }
-    var lessonLinks = COURSE.lessons.map(function (l) {
-      return '<li><a href="' + App.lessonUrl(l.id) + '"' + (currentLesson === l.id ? ' aria-current="page"' : "") + ">" +
-        l.id + ". " + App.esc(l.title) + "</a></li>";
+    var lessonLinks = COURSE.chapters.map(function (c) {
+      return '<p class="nav-lessons-title">Chapter ' + c.id + ": " + App.esc(c.title) + "</p>" +
+        '<ul class="nav-lessons">' + App.chapterLessons(c.id).map(function (l) {
+          return '<li><a href="' + App.lessonUrl(l.id) + '"' + (currentLesson === l.id ? ' aria-current="page"' : "") + ">" +
+            App.lessonCode(l) + " " + App.esc(l.title) + "</a></li>";
+        }).join("") + "</ul>";
     }).join("");
 
     header.innerHTML =
       '<div class="container header-inner">' +
         '<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">AI</span>' +
-          '<span class="brand-text">CSIT-101<span class="brand-sub">Chapter 1 · Intro to AI</span></span></a>' +
+          '<span class="brand-text">CSIT-101<span class="brand-sub">Intro to AI</span></span></a>' +
         '<nav class="main-nav" id="mainNav" aria-label="Main">' +
           '<ul class="nav-main">' +
             navLink("index.html", "Home", "home") +
             navLink("glossary.html", "Glossary", "glossary") +
             navLink("flashcards.html", "All Flashcards", "flashcards") +
-            navLink("exam.html", "Final Exam", "exam") +
+            navLink("exam.html", "Exams", "exam") +
           "</ul>" +
-          '<p class="nav-lessons-title">Lessons</p>' +
-          '<ul class="nav-lessons">' + lessonLinks + "</ul>" +
+          lessonLinks +
         "</nav>" +
         '<button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="Switch to dark mode">' + ICONS.moon + ICONS.sun + "</button>" +
         '<button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" aria-haspopup="dialog">' + ICONS.gear + "</button>" +
@@ -203,7 +264,7 @@
   function renderFooter() {
     var f = document.getElementById("siteFooter");
     if (!f) return;
-    f.innerHTML = '<div class="container"><p>CSIT-101 · Chapter 1: Introduction to Artificial Intelligence. ' +
+    f.innerHTML = '<div class="container"><p>CSIT-101 · Introduction to Artificial Intelligence. ' +
       "A study site based only on the course slides. Always check the official slides before your exam.</p></div>";
   }
 
@@ -212,8 +273,25 @@
     var overallBar = document.getElementById("overallBar");
     var overallPct = document.getElementById("overallPct");
     var overallInfo = document.getElementById("overallInfo");
-    var grid = document.getElementById("lessonGrid");
-    if (!grid) return;
+    var list = document.getElementById("chapterList");
+    if (!list) return;
+
+    function lessonCard(l) {
+      var p = Progress.get(l.id);
+      var lp = Progress.lessonPercent(l);
+      var known = Progress.knownCount(l.id, l.glossary);
+      var chips = "";
+      if (p.done) chips += '<span class="chip chip-done">✓ Completed</span>';
+      chips += '<span class="chip">' + (p.best !== null ? "Best quiz: " + p.best + "%" : "Quiz: not taken") + "</span>";
+      chips += '<span class="chip">Cards: ' + known + "/" + l.glossary.length + "</span>";
+      return '<li><a class="card lesson-card" href="' + App.lessonUrl(l.id) + '">' +
+        '<span class="num">' + App.lessonLabel(l) + "</span>" +
+        "<h3>" + App.esc(l.title) + "</h3>" +
+        "<p>" + App.esc(l.short) + "</p>" +
+        '<div class="progress progress-sm" role="progressbar" aria-label="' + App.lessonLabel(l) + ' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + lp + '"><span style="width:' + lp + '%"></span></div>' +
+        '<div class="lesson-meta">' + chips + "</div>" +
+        "</a></li>";
+    }
 
     function draw() {
       var pct = Progress.overallPercent(COURSE.lessons);
@@ -221,25 +299,31 @@
       overallPct.textContent = pct + "%";
       document.getElementById("overallProgress").setAttribute("aria-valuenow", pct);
       var done = COURSE.lessons.filter(function (l) { return Progress.get(l.id).done; }).length;
-      var exam = Progress.examBest();
-      overallInfo.textContent = done + " of " + COURSE.lessons.length + " lessons completed" +
-        (exam !== null ? " · Final exam best score: " + exam + "%" : "");
+      overallInfo.textContent = done + " of " + COURSE.lessons.length + " lessons completed in " +
+        COURSE.chapters.length + " chapter" + (COURSE.chapters.length === 1 ? "" : "s");
 
-      grid.innerHTML = COURSE.lessons.map(function (l) {
-        var p = Progress.get(l.id);
-        var lp = Progress.lessonPercent(l);
-        var known = Progress.knownCount(l.id, l.glossary);
-        var chips = "";
-        if (p.done) chips += '<span class="chip chip-done">✓ Completed</span>';
-        chips += '<span class="chip">' + (p.best !== null ? "Best quiz: " + p.best + "%" : "Quiz: not taken") + "</span>";
-        chips += '<span class="chip">Cards: ' + known + "/" + l.glossary.length + "</span>";
-        return '<li><a class="card lesson-card" href="' + App.lessonUrl(l.id) + '">' +
-          '<span class="num">Lesson ' + l.id + "</span>" +
-          "<h3>" + App.esc(l.title) + "</h3>" +
-          "<p>" + App.esc(l.short) + "</p>" +
-          '<div class="progress progress-sm" role="progressbar" aria-label="Lesson ' + l.id + ' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + lp + '"><span style="width:' + lp + '%"></span></div>' +
-          '<div class="lesson-meta">' + chips + "</div>" +
-          "</a></li>";
+      list.innerHTML = COURSE.chapters.map(function (c) {
+        var lessons = App.chapterLessons(c.id);
+        var cp = Progress.overallPercent(lessons);
+        var cDone = lessons.filter(function (l) { return Progress.get(l.id).done; }).length;
+        var exam = Progress.examBest(c.id);
+        var titleId = "chapter-" + c.id + "-title";
+        return '<section class="chapter-block" aria-labelledby="' + titleId + '">' +
+          '<div class="chapter-head">' +
+            '<p class="eyebrow">Chapter ' + c.id + "</p>" +
+            '<h2 id="' + titleId + '">' + App.esc(c.title) + "</h2>" +
+            (c.short ? '<p class="chapter-short">' + App.esc(c.short) + "</p>" : "") +
+            '<div class="chapter-progress"><div class="progress" role="progressbar" aria-label="Chapter ' + c.id + ' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + cp + '"><span style="width:' + cp + '%"></span></div><strong>' + cp + "%</strong></div>" +
+            '<p class="muted chapter-info">' + cDone + " of " + lessons.length + " lessons completed" +
+              (exam !== null ? " · Chapter exam best score: " + exam + "%" : "") + "</p>" +
+            '<div class="chapter-links">' +
+              '<a class="btn btn-primary btn-small" href="' + App.examUrl(c.id) + '">📝 Chapter ' + c.id + " exam</a>" +
+              '<a class="btn btn-small" href="flashcards.html?chapter=' + c.id + '">🃏 Chapter ' + c.id + " flashcards</a>" +
+              '<a class="btn btn-small" href="glossary.html?chapter=' + c.id + '">📖 Chapter ' + c.id + " terms</a>" +
+            "</div>" +
+          "</div>" +
+          '<ul class="lesson-grid">' + lessons.map(lessonCard).join("") + "</ul>" +
+        "</section>";
       }).join("");
     }
     draw();

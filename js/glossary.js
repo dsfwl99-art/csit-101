@@ -8,15 +8,13 @@
     var list = document.getElementById("gList");
     var count = document.getElementById("gCount");
 
-    filter.innerHTML = '<option value="all">All lessons</option>' + COURSE.lessons.map(function (l) {
-      return '<option value="' + l.id + '">Lesson ' + l.id + ": " + esc(l.title) + "</option>";
-    }).join("");
+    filter.innerHTML = App.filterOptionsHtml();
 
     var all = [];
     COURSE.lessons.forEach(function (l) {
       l.glossary.forEach(function (g) {
         all.push({
-          lessonId: l.id, term: g.term, def: g.def, ar: g.ar, arNote: g.arNote || "",
+          lessonId: l.id, label: App.lessonLabel(l), term: g.term, def: g.def, ar: g.ar, arNote: g.arNote || "",
           hay: App.normalize([g.term, g.def, g.ar, g.arNote || ""].join(" "))
         });
       });
@@ -25,13 +23,13 @@
 
     function draw() {
       var q = App.normalize(search.value.trim());
-      var f = filter.value;
+      var allowed = App.lessonsForFilter(filter.value).map(function (l) { return l.id; });
       var items = all.filter(function (t) {
-        return (f === "all" || String(t.lessonId) === f) && (!q || t.hay.indexOf(q) !== -1);
+        return allowed.indexOf(t.lessonId) !== -1 && (!q || t.hay.indexOf(q) !== -1);
       });
       count.textContent = items.length + (items.length === 1 ? " term" : " terms");
       if (!items.length) {
-        list.innerHTML = '<p class="empty-state">No terms found. Try another word, or choose "All lessons".</p>';
+        list.innerHTML = '<p class="empty-state">No terms found. Try another word, or choose "All chapters".</p>';
         return;
       }
       var groups = {};
@@ -47,7 +45,7 @@
           '<h2 class="letter-heading" id="letter-' + letter + '">' + letter + "</h2>" +
           '<ul class="term-list two-col">' + groups[letter].map(function (t) {
             return '<li class="term"><div class="term-head"><h3>' + esc(t.term) + "</h3>" +
-              '<a class="chip chip-accent" href="' + App.lessonUrl(t.lessonId, "terms") + '" aria-label="Go to lesson ' + t.lessonId + '">Lesson ' + t.lessonId + "</a></div>" +
+              '<a class="chip chip-accent" href="' + App.lessonUrl(t.lessonId, "terms") + '" aria-label="Go to ' + t.label + '">' + t.label + "</a></div>" +
               '<p class="def">' + esc(t.def) + "</p>" +
               '<p class="ar-line" dir="rtl" lang="ar">' + esc(t.ar) + "</p>" +
               (t.arNote ? '<p class="ar-note" dir="rtl" lang="ar">' + esc(t.arNote) + "</p>" : "") +
@@ -58,8 +56,8 @@
 
     search.addEventListener("input", draw);
     filter.addEventListener("change", draw);
-    var startLesson = App.param("lesson");
-    if (startLesson && App.lesson(startLesson)) filter.value = String(startLesson);
+    var start = App.filterFromUrl();
+    if (start) filter.value = start;
     draw();
   });
 })();

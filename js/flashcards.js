@@ -57,7 +57,7 @@ window.Flashcards = (function () {
               (state.flipped ? "Card back: " + esc(current.term) + ". " + esc(current.def) + ". Press to see the front." : "Card front: " + esc(current.term) + ". Press to see the meaning.") + '">' +
               '<span class="flashcard-inner">' +
                 '<span class="face face-front" aria-hidden="' + state.flipped + '">' +
-                  (opts.showLesson ? '<span class="card-lesson">Lesson ' + current.lessonId + "</span>" : "") +
+                  (opts.showLesson ? '<span class="card-lesson">' + App.lessonLabel(App.lesson(current.lessonId)) + "</span>" : "") +
                   '<span class="term-big">' + esc(current.term) + "</span>" +
                   '<span class="flip-hint">Tap to see the meaning</span>' +
                 "</span>" +
@@ -205,14 +205,12 @@ window.Flashcards = (function () {
     if (document.body.getAttribute("data-page") !== "flashcards") return;
     var select = document.getElementById("fcFilter");
     var root = document.getElementById("fcRoot");
-    select.innerHTML = '<option value="all">All lessons</option>' + COURSE.lessons.map(function (l) {
-      return '<option value="' + l.id + '">Lesson ' + l.id + ": " + App.esc(l.title) + "</option>";
-    }).join("");
-    var start = App.param("lesson");
-    if (start && App.lesson(start)) select.value = String(start);
+    select.innerHTML = App.filterOptionsHtml();
+    var start = App.filterFromUrl();
+    if (start) select.value = start;
 
     function cardsFor(v) {
-      var ls = v === "all" ? COURSE.lessons : [App.lesson(v)];
+      var ls = App.lessonsForFilter(v);
       var out = [];
       ls.forEach(function (l) { l.glossary.forEach(function (g) { out.push({ lessonId: l.id, term: g.term, def: g.def, ar: g.ar }); }); });
       return out;

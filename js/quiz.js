@@ -32,8 +32,8 @@ window.Quiz = (function () {
 
   function drawLesson(lessonId) { return App.shuffle(takeFromLesson(lessonId, 10)); }
 
-  function drawExam() {
-    var plan = window.EXAM_PLAN || {};
+  function drawExam(chapterId) {
+    var plan = (window.EXAM_PLANS || {})[chapterId || 1] || {};
     var all = [];
     Object.keys(plan).forEach(function (id) { all = all.concat(takeFromLesson(Number(id), plan[id])); });
     return App.shuffle(all);
@@ -41,7 +41,7 @@ window.Quiz = (function () {
 
   function cite(lessonId) {
     var l = App.lesson(lessonId);
-    return l ? "Lesson " + l.id + ": " + l.title : "";
+    return l ? App.lessonLabel(l) + ": " + l.title : "";
   }
 
   /*
@@ -164,7 +164,8 @@ window.Quiz = (function () {
           '<div class="btn-row"><button type="button" class="btn btn-primary" data-retry>Retry</button>' + reviewHtml + "</div>" +
           (!opts.lessonId && wrongLessons.length
             ? '<h3>Review these lessons</h3><div class="review-links">' + wrongLessons.map(function (id) {
-                return '<a class="btn btn-small" href="' + App.lessonUrl(id) + '">Lesson ' + id + "</a>";
+                var l = App.lesson(id);
+                return '<a class="btn btn-small" href="' + App.lessonUrl(id) + '">' + (l ? App.lessonLabel(l) : "Lesson") + "</a>";
               }).join("") + "</div>"
             : "") +
           (wrong.length
@@ -194,23 +195,52 @@ window.Quiz = (function () {
     return { reset: startScreen };
   }
 
-  /* ---------------- Final exam page ---------------- */
+  /* ---------------- Chapter exam page: exam.html?chapter=N ---------------- */
   document.addEventListener("DOMContentLoaded", function () {
     if (document.body.getAttribute("data-page") !== "exam") return;
-    var total = Object.keys(window.EXAM_PLAN).reduce(function (a, k) { return a + window.EXAM_PLAN[k]; }, 0);
-    mount(document.getElementById("examRoot"), {
-      title: "Final Unit Exam",
+    var root = document.getElementById("examRoot");
+    var chapter = App.chapter(App.param("chapter"));
+    var withExam = COURSE.chapters.filter(function (c) { return App.examTotal(c.id) > 0; });
+
+    // No chapter chosen: show a list of the chapter exams.
+    if (!chapter || App.examTotal(chapter.id) === 0) {
+      document.getElementById("examTitle").classList.remove("visually-hidden");
+      root.innerHTML =
+        '<p class="muted">Every chapter has its own practice exam. Choose one.</p>' +
+        '<ul class="exam-choice">' + withExam.map(function (c) {
+          var best = Progress.examBest(c.id);
+          return '<li><div class="card">' +
+            '<span class="num" style="color:var(--accent);font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em">Chapter ' + c.id + "</span>" +
+            '<h2 style="margin:0;font-size:1.2rem">' + esc(c.title) + "</h2>" +
+            '<p class="muted" style="margin:0">' + App.examTotal(c.id) + " questions from " + App.chapterLessons(c.id).length + " lessons" +
+              (best !== null ? " · Best score: " + best + "%" : "") + "</p>" +
+            '<a class="btn btn-primary" href="' + App.examUrl(c.id) + '">Open the Chapter ' + c.id + " exam</a>" +
+            "</div></li>";
+        }).join("") + "</ul>";
+      return;
+    }
+
+    var total = App.examTotal(chapter.id);
+    var nLessons = App.chapterLessons(chapter.id).length;
+    document.title = "Chapter " + chapter.id + " Exam · CSIT-101";
+    document.getElementById("examTitle").textContent = "Chapter " + chapter.id + " Exam";
+    var others = withExam.filter(function (c) { return c.id !== chapter.id; });
+    mount(root, {
+      title: "Chapter " + chapter.id + " Exam: " + chapter.title,
       introHtml:
         '<div class="exam-intro"><ul>' +
-          "<li><strong>" + total + " questions</strong> from all 9 lessons.</li>" +
+          "<li><strong>" + total + " questions</strong> from all " + nLessons + " lessons of Chapter " + chapter.id + ".</li>" +
           "<li>Multiple choice and True/False.</li>" +
           "<li>Questions are chosen at random, so every attempt is a little different.</li>" +
           "<li>No timer. Take your time.</li>" +
           "<li>You need <strong>" + PASS + "%</strong> to pass.</li>" +
-        "</ul></div>",
-      bestScore: function () { return Progress.examBest(); },
-      draw: drawExam,
-      onFinish: function (pct) { Progress.recordExam(pct); }
+        "</ul></div>" +
+        (others.length ? '<p class="muted">Other exams: ' + others.map(function (c) {
+          return '<a href="' + App.examUrl(c.id) + '">Chapter ' + c.id + "</a>";
+        }).join(" · ") + "</p>" : ""),
+      bestScore: function () { return Progress.examBest(chapter.id); },
+      draw: function () { return drawExam(chapter.id); },
+      onFinish: function (pct) { Progress.recordExam(pct, chapter.id); }
     });
   });
 

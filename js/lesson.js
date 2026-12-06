@@ -1,4 +1,4 @@
-/* Lesson page: lesson.html?id=1 … 9 */
+/* Lesson page: lesson.html?id=N (N = the lesson's unique id in data/lessons*.js) */
 (function () {
   document.addEventListener("DOMContentLoaded", function () {
     if (document.body.getAttribute("data-page") !== "lesson") return;
@@ -12,12 +12,19 @@
       return;
     }
 
-    document.title = "Lesson " + lesson.id + ": " + lesson.title + " · CSIT-101 Chapter 1";
+    var label = App.lessonLabel(lesson);
+    var chapter = App.chapter(lesson.chapter);
+    var chapterLessons = App.chapterLessons(lesson.chapter);
+    document.title = label + ": " + lesson.title + " · CSIT-101";
     var meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", "Lesson " + lesson.id + " of CSIT-101 Chapter 1: " + lesson.short);
+    if (meta) meta.setAttribute("content", label + " of CSIT-101 (Chapter " + lesson.chapter + "): " + lesson.short);
 
-    var prev = App.lesson(lesson.id - 1);
-    var next = App.lesson(lesson.id + 1);
+    // Previous / next follow the order of COURSE.lessons, across chapters.
+    var pos = COURSE.lessons.indexOf(lesson);
+    var prev = COURSE.lessons[pos - 1] || null;
+    var next = COURSE.lessons[pos + 1] || null;
+    var lastOfChapter = !next || next.chapter !== lesson.chapter;
+    function pagerTitle(l) { return App.lessonCode(l) + " " + esc(l.title); }
     var TABS = [
       { id: "summary", label: "Summary" },
       { id: "terms", label: "Key Terms" },
@@ -26,9 +33,9 @@
     ];
 
     root.innerHTML =
-      '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › Lesson ' + lesson.id + "</nav>" +
+      '<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="index.html#chapter-' + lesson.chapter + '-title">Chapter ' + lesson.chapter + "</a> › " + label + "</nav>" +
       '<header class="lesson-header">' +
-        '<p class="eyebrow">Lesson ' + lesson.id + " of " + COURSE.lessons.length + " · " + esc(lesson.slides) + "</p>" +
+        '<p class="eyebrow">Chapter ' + lesson.chapter + " · Lesson " + lesson.num + " of " + chapterLessons.length + " · " + esc(lesson.slides) + "</p>" +
         "<h1>" + esc(lesson.title) + "</h1>" +
         '<div class="chips" id="lessonChips"></div>' +
       "</header>" +
@@ -54,10 +61,14 @@
       '<footer class="lesson-footer">' +
         '<div class="complete-row"><button type="button" class="btn" id="completeBtn"></button><span class="muted" id="completeNote"></span></div>' +
         '<nav class="pager" aria-label="Lessons">' +
-          (prev ? '<a class="prev" href="' + App.lessonUrl(prev.id) + '"><span class="dir">← Previous lesson</span><span class="ttl">' + prev.id + ". " + esc(prev.title) + "</span></a>" : "") +
-          (next ? '<a class="next" href="' + App.lessonUrl(next.id) + '"><span class="dir">Next lesson →</span><span class="ttl">' + next.id + ". " + esc(next.title) + "</span></a>"
-                : '<a class="next" href="exam.html"><span class="dir">Finished all lessons? →</span><span class="ttl">Take the Final Exam</span></a>') +
+          (prev ? '<a class="prev" href="' + App.lessonUrl(prev.id) + '"><span class="dir">← Previous lesson</span><span class="ttl">' + pagerTitle(prev) + "</span></a>" : "") +
+          (!lastOfChapter
+            ? '<a class="next" href="' + App.lessonUrl(next.id) + '"><span class="dir">Next lesson →</span><span class="ttl">' + pagerTitle(next) + "</span></a>"
+            : '<a class="next" href="' + App.examUrl(lesson.chapter) + '"><span class="dir">Finished Chapter ' + lesson.chapter + "? →</span><span class=\"ttl\">Take the Chapter " + lesson.chapter + " Exam</span></a>") +
         "</nav>" +
+        (lastOfChapter && next
+          ? '<p class="muted" style="text-align:center;margin-top:14px">Or start the next chapter: <a href="' + App.lessonUrl(next.id) + '">' + App.lessonLabel(next) + ": " + esc(next.title) + "</a></p>"
+          : "") +
       "</footer>";
 
     function termHtml(g) {
@@ -110,7 +121,7 @@
       if (id === "quiz" && !mounted.quiz) {
         mounted.quiz = true;
         Quiz.mount(document.getElementById("lessonQuiz"), {
-          title: "Lesson " + lesson.id + " quiz",
+          title: label + " quiz",
           introHtml: "<p>10 questions about this lesson (multiple choice and True/False). No timer. After each answer you will see if it is correct and why.</p>",
           lessonId: lesson.id,
           bestScore: function () { return Progress.get(lesson.id).best; },

@@ -4,7 +4,7 @@ window.Progress = (function () {
   var KEY = "csit101-progress-v1";
   var data = null;
 
-  function blank() { return { lessons: {}, examBest: null }; }
+  function blank() { return { lessons: {}, examBest: null, exams: {} }; }
 
   function load() {
     if (data) return data;
@@ -48,12 +48,25 @@ window.Progress = (function () {
       save();
     },
 
-    recordExam: function (pct) {
+    /* Chapter exams. Chapter 1 keeps the old "examBest" field so saved scores still work. */
+    recordExam: function (pct, chapter) {
       var d = load();
-      if (d.examBest === null || d.examBest === undefined || pct > d.examBest) d.examBest = pct;
+      chapter = Number(chapter) || 1;
+      if (chapter === 1) {
+        if (d.examBest === null || d.examBest === undefined || pct > d.examBest) d.examBest = pct;
+      } else {
+        if (!d.exams || typeof d.exams !== "object") d.exams = {};
+        var b = d.exams[chapter];
+        if (b === null || b === undefined || pct > b) d.exams[chapter] = pct;
+      }
       save();
     },
-    examBest: function () { var b = load().examBest; return b === undefined ? null : b; },
+    examBest: function (chapter) {
+      var d = load();
+      chapter = Number(chapter) || 1;
+      var b = chapter === 1 ? d.examBest : (d.exams && typeof d.exams === "object" ? d.exams[chapter] : null);
+      return b === undefined ? null : b;
+    },
 
     isKnown: function (id, term) { return lesson(id).known.indexOf(slug(term)) !== -1; },
     setKnown: function (id, term, known) {
