@@ -14,7 +14,11 @@
 window.COURSE = {
   code: "CSIT-101",
   name: "Introduction to Artificial Intelligence",
-  unit: "Chapter 1 – Introduction to Artificial Intelligence",
+  /* Chapters. Chapter 2 is added by data/lessons-ch2.js. */
+  chapters: [
+    { id: 1, title: "Introduction to Artificial Intelligence", short: "What AI is, its history, types, benefits, risks, and real-world uses." }
+  ],
+  /* Every lesson has a unique id. Chapter 1 lessons are 1–9 (chapter: 1). */
   lessons: [
     /* ------------------------------------------------------------------ */
     {

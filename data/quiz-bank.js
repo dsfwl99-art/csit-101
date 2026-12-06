@@ -8,7 +8,7 @@
  *   True / False:    { q: "statement", tf: true or false, e: "explanation" }
  *
  * Lesson quizzes take 10 questions (7 multiple choice + 3 true/false) from a lesson's list.
- * The final exam takes 40 questions from all lessons (see EXAM_PLAN at the bottom).
+ * The Chapter 1 exam takes 40 questions from all Chapter 1 lessons (see EXAM_PLAN at the bottom).
  */
 window.QUIZ_BANK = {
   1: [
@@ -174,5 +174,8 @@ window.QUIZ_BANK = {
   ]
 };
 
-/* Final exam: how many questions to take from each lesson (total 40). */
+/* Chapter 1 exam: how many questions to take from each lesson (total 40). */
 window.EXAM_PLAN = { 1: 5, 2: 5, 3: 5, 4: 4, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4 };
+
+/* One exam per chapter. Chapter 2's plan is added by data/quiz-bank-ch2.js. */
+window.EXAM_PLANS = { 1: window.EXAM_PLAN };
