@@ -1,13 +1,18 @@
-# CSIT-101 Chapter 1 – Study Site
+# CSIT-101 – Study Site
 
-A free study website for **CSIT-101: Introduction to Artificial Intelligence – Chapter 1**.
+A free study website for **CSIT-101: Introduction to Artificial Intelligence**.
+
+Chapters:
+
+- **Chapter 1 – Introduction to Artificial Intelligence** (9 lessons: Lesson 1.1 … 1.9)
+- **Chapter 2 – Core Concepts and Terminology** (5 lessons: Lesson 2.1 … 2.5)
 
 It has:
 
-- **9 lessons**, each with a simple summary, key terms (with Arabic), flashcards, and a 10-question quiz
-- a **Glossary** of all terms (A–Z), with search in English and Arabic
-- an **All Flashcards** page, with a filter by lesson
-- a **40-question Final Exam**, with new random questions on every attempt
+- lessons, each with a simple summary, key terms (with Arabic), flashcards, and a 10-question quiz
+- a **Glossary** of all terms (A–Z), with search in English and Arabic, and a filter by chapter or lesson
+- an **All Flashcards** page, with a filter by chapter or lesson
+- a **40-question exam for each chapter**, with new random questions on every attempt
 - progress saving, dark mode, and a layout that works on phones, iPads, and computers
 
 All content comes from the course slides. The site is plain HTML, CSS, and JavaScript. There is no build step and no server code.
@@ -18,10 +23,10 @@ All content comes from the course slides. The site is plain HTML, CSS, and JavaS
 
 ```
 index.html        Home page
-lesson.html       One lesson page (lesson.html?id=1 … id=9)
+lesson.html       One lesson page (lesson.html?id=1 … id=14)
 glossary.html     All terms A–Z
 flashcards.html   All flashcards
-exam.html         Final exam
+exam.html         Chapter exams (exam.html?chapter=1, exam.html?chapter=2)
 favicon.svg       Site icon
 css/styles.css    All styles (light and dark mode)
 js/               Code (you do not need to change this to edit content)
@@ -33,9 +38,13 @@ js/               Code (you do not need to change this to edit content)
   flashcards.js   Flashcards
   quiz.js         Quizzes and final exam
 data/             CONTENT (edit these files to change the text)
-  lessons.js      Summaries and key terms (glossary + flashcards)
-  quiz-bank.js    All quiz questions, and how many go in the final exam
+  lessons.js         Chapter 1: summaries and key terms (glossary + flashcards)
+  lessons-ch2.js     Chapter 2: summaries and key terms
+  quiz-bank.js       Chapter 1: quiz questions and the Chapter 1 exam plan
+  quiz-bank-ch2.js   Chapter 2: quiz questions and the Chapter 2 exam plan
 ```
+
+**Lesson ids:** every lesson has a unique `id` (Chapter 1 = 1–9, Chapter 2 = 10–14) and a `chapter` number. The site shows them as "Lesson 1.3", "Lesson 2.1", and so on. Quiz questions are grouped by the lesson `id`.
 
 ---
 
@@ -49,7 +58,7 @@ You need a free GitHub account. You do this only once.
 
 ### Step 2 – Create a new repository
 1. After you sign in, click the **+** button (top right) and choose **New repository**.
-2. **Repository name:** for example `csit101-chapter1`.
+2. **Repository name:** for example `csit101-study`.
 3. Choose **Public**. (GitHub Pages is free for public repositories.)
 4. Click **Create repository**.
 
@@ -69,7 +78,9 @@ You need a free GitHub account. You do this only once.
 3. Under **Build and deployment** → **Source**, choose **Deploy from a branch**.
 4. Under **Branch**, choose **main** and **/ (root)**. Click **Save**.
 5. Wait 1–2 minutes and refresh the page. You will see:
-   **"Your site is live at https://YOUR-USERNAME.github.io/csit101-chapter1/"**
+   **"Your site is live at https://YOUR-USERNAME.github.io/csit101-study/"**
+
+> **Already published Chapter 1?** Just upload the changed files again to the same repository (GitHub replaces the old ones): all the `.html` files, and the folders `css`, `js`, and `data`. The new files are `data/lessons-ch2.js` and `data/quiz-bank-ch2.js`. Students' saved progress is kept.
 
 ### Step 5 – Share the link
 Copy that link and send it to your classmates. That's it! 🎉
@@ -81,7 +92,7 @@ Copy that link and send it to your classmates. That's it! 🎉
 You can edit files directly on GitHub: open the file, click the **pencil icon ✏️**, make your change, then click **Commit changes**. The site updates after 1–2 minutes.
 
 ### Change a summary or a key term
-Open **`data/lessons.js`**. Each lesson looks like this:
+Open **`data/lessons.js`** (Chapter 1) or **`data/lessons-ch2.js`** (Chapter 2). Each lesson looks like this (Chapter 2 lessons also have `chapter: 2`):
 
 ```js
 {
@@ -105,7 +116,7 @@ Open **`data/lessons.js`**. Each lesson looks like this:
 - `arNote` is optional. Use it for a short Arabic explanation of difficult terms.
 
 ### Add or change a quiz question
-Open **`data/quiz-bank.js`**. Questions are grouped by lesson number (`1:` to `9:`).
+Open **`data/quiz-bank.js`** (Chapter 1, lessons `1:` to `9:`) or **`data/quiz-bank-ch2.js`** (Chapter 2, lessons `10:` to `14:`). Questions are grouped by lesson id.
 
 **Multiple choice:** the **first** option is always the correct one. The site shuffles the options for students.
 
@@ -124,14 +135,23 @@ Rules:
 - Multiple-choice questions need **exactly 4 different options**.
 - Wrong options should come from the same lesson, so they look realistic.
 
-### Change the final exam
-At the bottom of `data/quiz-bank.js`:
+### Change a chapter exam
+At the bottom of `data/quiz-bank.js` (Chapter 1):
 
 ```js
 window.EXAM_PLAN = { 1: 5, 2: 5, 3: 5, 4: 4, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4 };
 ```
 
 This means "take 5 questions from lesson 1, 5 from lesson 2, …". The total is 40. Each lesson's list must have at least that many questions.
+
+At the bottom of `data/quiz-bank-ch2.js` (Chapter 2):
+
+```js
+window.EXAM_PLANS[2] = { 10: 8, 11: 9, 12: 9, 13: 7, 14: 7 };
+```
+
+### Add a new chapter later
+Copy `data/lessons-ch2.js` and `data/quiz-bank-ch2.js` (for example to `lessons-ch3.js` and `quiz-bank-ch3.js`), change `id: 2` to `id: 3`, use new lesson ids (15, 16, …), and write `window.EXAM_PLANS[3] = {...}`. Then, in every `.html` file, add `<script src="data/lessons-ch3.js"></script>` right after the `lessons-ch2.js` line, and `<script src="data/quiz-bank-ch3.js"></script>` right after the `quiz-bank-ch2.js` line (where that line exists). The home page, menu, filters, and exam list update automatically.
 
 ### Careful with quotes
 Text is inside quotation marks `"…"`. If your text needs a quotation mark inside it, write `\"` (for example `"also called \"Machine Intelligence\""`). Do not forget the comma `,` between items.
